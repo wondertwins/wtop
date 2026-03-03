@@ -171,6 +171,7 @@ fn render_table(frame: &mut Frame, area: Rect, app: &mut AppState) {
         ],
     )
     .header(header)
+    .row_highlight_style(Style::default().bg(SELECTED_BG))
     .block(
         Block::default()
             .borders(Borders::ALL)

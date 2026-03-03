@@ -87,7 +87,7 @@ impl AppState {
         }
     }
 
-    fn move_selection(&mut self, delta: i32) {
+    pub fn move_selection(&mut self, delta: i32) {
         if self.worktrees.is_empty() {
             return;
         }

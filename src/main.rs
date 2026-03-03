@@ -9,7 +9,7 @@ use std::time::Duration;
 use anyhow::{Context, Result};
 use clap::Parser;
 use crossterm::{
-    event::{self, Event, KeyEventKind},
+    event::{self, Event, KeyEventKind, MouseEventKind},
     terminal::{self, EnterAlternateScreen, LeaveAlternateScreen},
     ExecutableCommand,
 };
@@ -55,10 +55,12 @@ fn main() -> Result<()> {
 fn setup_terminal() -> Result<()> {
     terminal::enable_raw_mode()?;
     io::stdout().execute(EnterAlternateScreen)?;
+    io::stdout().execute(crossterm::event::EnableMouseCapture)?;
     Ok(())
 }
 
 fn restore_terminal() -> Result<()> {
+    io::stdout().execute(crossterm::event::DisableMouseCapture)?;
     io::stdout().execute(LeaveAlternateScreen)?;
     terminal::disable_raw_mode()?;
     Ok(())
@@ -74,14 +76,26 @@ fn run(repo_path: PathBuf) -> Result<()> {
 
         // Poll for input
         if event::poll(POLL_RATE)? {
-            if let Event::Key(key) = event::read()? {
-                // Crossterm fires Press and Release on some platforms; only handle Press
-                if key.kind == KeyEventKind::Press {
-                    match app.handle_key(key) {
-                        Action::Quit => break,
-                        Action::None => {}
+            match event::read()? {
+                Event::Key(key) => {
+                    // Crossterm fires Press and Release on some platforms; only handle Press
+                    if key.kind == KeyEventKind::Press {
+                        match app.handle_key(key) {
+                            Action::Quit => break,
+                            Action::None => {}
+                        }
                     }
                 }
+                Event::Mouse(mouse) => match mouse.kind {
+                    MouseEventKind::ScrollDown => {
+                        app.move_selection(1);
+                    }
+                    MouseEventKind::ScrollUp => {
+                        app.move_selection(-1);
+                    }
+                    _ => {}
+                },
+                _ => {}
             }
         }
 
